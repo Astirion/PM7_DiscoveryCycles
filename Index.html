@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивный прототип чекаута</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #1a1a1a; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; color: #333; }
+  h1 { color: #fff; margin-bottom: 10px; font-size: 22px; }
+  .subtitle { color: #aaa; margin-bottom: 20px; font-size: 14px; text-align: center; }
+  .nav { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+  .nav button { background: #333; color: #fff; border: none; padding: 10px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; transition: all .2s; }
+  .nav button.active { background: #4CAF50; }
+  .nav button:hover { background: #4CAF50; }
+  .phone { width: 375px; height: 720px; background: #fff; border-radius: 40px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); position: relative; border: 8px solid #222; }
+  .screen { display: none; height: 100%; overflow-y: auto; padding-bottom: 80px; }
+  .screen.active { display: block; }
+  .status-bar { height: 40px; background: #f8f9fa; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 12px; color: #333; font-weight: 600; }
+  .header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .header h2 { font-size: 18px; }
+  .back-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #4CAF50; }
+  .content { padding: 16px 20px; }
+  .product { display: flex; gap: 12px; padding: 12px; background: #f8f9fa; border-radius: 12px; margin-bottom: 12px; }
+  .product-img { width: 70px; height: 70px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 28px; }
+  .product-info { flex: 1; }
+  .product-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .product-desc { font-size: 12px; color: #666; margin-bottom: 8px; }
+  .qty { display: flex; align-items: center; gap: 10px; }
+  .qty button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #ddd; background: #fff; cursor: pointer; font-weight: 600; }
+  .qty button:hover { background: #4CAF50; color: #fff; border-color: #4CAF50; }
+  .qty span { font-weight: 600; font-size: 14px; min-width: 20px; text-align: center; }
+  .product-price { font-weight: 700; font-size: 14px; }
+  .delivery-widget { background: #e8f5e9; border: 2px solid #4CAF50; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .delivery-widget h3 { font-size: 14px; color: #2e7d32; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .delivery-input { display: flex; gap: 8px; }
+  .delivery-input input { flex: 1; padding: 10px; border: 1px solid #c8e6c9; border-radius: 8px; font-size: 14px; }
+  .delivery-input button { background: #4CAF50; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .delivery-input button:hover { background: #43a047; }
+  .delivery-result { margin-top: 10px; font-size: 13px; color: #2e7d32; }
+  .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+  .summary-row.total { border-top: 1px solid #eee; padding-top: 12px; font-weight: 700; font-size: 16px; margin-top: 8px; }
+  .sticky-bar { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; padding: 14px 20px; border-top: 1px solid #eee; box-shadow: 0 -4px 12px rgba(0,0,0,.08); }
+  .sticky-bar .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sticky-bar .total-label { font-size: 12px; color: #666; }
+  .sticky-bar .total-value { font-size: 18px; font-weight: 700; color: #333; }
+  .btn-primary { width: 100%; background: #4CAF50; color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn-primary:hover { background: #43a047; }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+  .locked-badge { background: #fff3e0; border: 1px solid #ffb74d; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #e65100; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .slot-card { border: 2px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .2s; }
+  .slot-card:hover { border-color: #4CAF50; }
+  .slot-card.selected { border-color: #4CAF50; background: #e8f5e9; }
+  .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .slot-title { font-weight: 600; font-size: 14px; }
+  .slot-price { font-weight: 700; color: #4CAF50; font-size: 14px; }
+  .slot-desc { font-size: 12px; color: #666; }
+  .address-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .address-form input, .address-form select { padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 14px; width: 100%; }
+  .address-form input:focus, .address-form select:focus { outline: none; border-color: #4CAF50; }
+  .trust-badges { display: flex; gap: 12px; justify-content: center; margin: 12px 0; font-size: 11px; color: #666; }
+  .trust-badges span { display: flex; align-items: center; gap: 4px; }
+  .success-icon { width: 80px; height: 80px; background: #4CAF50; border-radius: 50%; margin: 40px auto 20px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #fff; }
+  .success-title { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .success-sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; }
+  .order-info { background: #f8f9fa; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .order-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+  .order-row .label { color: #666; }
+  .order-row .value { font-weight: 600; }
+  .track-btn { width: 100%; background: #fff; color: #4CAF50; border: 2px solid #4CAF50; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+  .track-btn:hover { background: #4CAF50; color: #fff; }
+  .section-title { font-size: 13px; font-weight: 600; color: #666; text-transform: uppercase; margin: 16px 0 10px; letter-spacing: .5px; }
+  .payment-method { border: 2px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all .2s; }
+  .payment-method:hover { border-color: #4CAF50; }
+  .payment-method.selected { border-color: #4CAF50; background: #e8f5e9; }
+  .payment-icon { font-size: 24px; }
+  .payment-info { flex: 1; }
+  .payment-title { font-weight: 600; font-size: 14px; }
+  .payment-desc { font-size: 12px; color: #666; }
+  .check { color: #4CAF50; font-weight: 700; font-size: 18px; }
+  .promo-section { margin-top: 12px; }
+  .promo-input { display: flex; gap: 8px; }
+  .promo-input input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+  .promo-input button { background: #2196F3; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .promo-input button:hover { background: #1976D2; }
+  .promo-applied { background: #e3f2fd; border: 1px solid #2196F3; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #1565C0; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .promo-applied button { background: none; border: none; color: #1565C0; cursor: pointer; font-weight: 600; }
+  .saved-address { background: #f8f9fa; border: 2px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .2s; }
+  .saved-address:hover { border-color: #4CAF50; }
+  .saved-address.selected { border-color: #4CAF50; background: #e8f5e9; }
+  .saved-address-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .saved-address-title { font-weight: 600; font-size: 14px; }
+  .saved-address-desc { font-size: 12px; color: #666; }
+  .new-address-btn { width: 100%; background: #fff; border: 2px dashed #4CAF50; color: #4CAF50; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  .new-address-btn:hover { background: #e8f5e9; }
+  .step-indicator { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+  .step { width: 32px; height: 32px; border-radius: 50%; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #666; }
+  .step.active { background: #4CAF50; color: #fff; }
+  .step.completed { background: #4CAF50; color: #fff; }
+  .error-msg { color: #f44336; font-size: 12px; margin-top: 4px; display: none; }
+  .error-msg.show { display: block; }
+  .notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #4CAF50; color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; z-index: 1000; display: none; }
+  .notification.show { display: block; animation: slideDown .3s ease; }
+  @keyframes slideDown { from { transform: translateX(-50%) translateY(-100%); } to { transform: translateX(-50%) translateY(0); } }
+</style>
+</head>
+<body>
+
+<h1>🛒 Интерактивный прототип чекаута</h1>
+<p class="subtitle">Выбирайте способы оплаты, адрес, доставку. Всё сохраняется!</p>
+
+<div class="notification" id="notification"></div>
+
+<div class="nav">
+  <button class="active" onclick="showScreen(1)">1. Корзина</button>
+  <button onclick="showScreen(2)">2. Доставка</button>
+  <button onclick="showScreen(3)">3. Оплата</button>
+  <button onclick="showScreen(4)">4. Успех</button>
+</div>
+
+<div class="phone">
+  <div class="status-bar"><span>9:41</span><span>📶 </span></div>
+
+  <!-- ЭКРАН 1: КОРЗИНА -->
+  <div class="screen active" id="screen1">
+    <div class="header">
+      <h2>Корзина</h2>
+      <span style="color:#4CAF50;font-weight:600;font-size:14px;">Изменить</span>
+    </div>
+    <div class="content">
+      <div class="product">
+        <div class="product-img">👟</div>
+        <div class="product-info">
+          <div class="product-title">Кроссовки Nike Air Max</div>
+          <div class="product-desc">Размер: 42 · Цвет: чёрный</div>
+          <div class="qty">
+            <button onclick="changeQty(1, -1)">−</button>
+            <span id="qty1">1</span>
+            <button onclick="changeQty(1, 1)">+</button>
+          </div>
+        </div>
+        <div class="product-price" id="price1">8 990 ₽</div>
+      </div>
+
+      <div class="product">
+        <div class="product-img" style="background:linear-gradient(135deg,#f093fb,#f5576c);"></div>
+        <div class="product-info">
+          <div class="product-title">Носки спортивные (3 пары)</div>
+          <div class="product-desc">Размер: 41-43</div>
+          <div class="qty">
+            <button onclick="changeQty(2, -1)">−</button>
+            <span id="qty2">2</span>
+            <button onclick="changeQty(2, 1)">+</button>
+          </div>
+        </div>
+        <div class="product-price" id="price2">1 200 ₽</div>
+      </div>
+
+      <div class="delivery-widget">
+        <h3>🚚 Рассчитать доставку заранее</h3>
+        <div class="delivery-input">
+          <input type="text" id="zipCode" placeholder="Введите индекс или город" value="125047">
+          <button onclick="calculateDelivery()">ОК</button>
+        </div>
+        <div class="delivery-result" id="deliveryResult">
+          ✅ Доставка до двери: <b>290 ₽</b> · Завтра, 14:00–18:00
+        </div>
+      </div>
+
+      <div class="promo-section">
+        <div class="section-title">Промокод</div>
+        <div class="promo-input">
+          <input type="text" id="promoCode" placeholder="Введите промокод">
+          <button onclick="applyPromo()">Применить</button>
+        </div>
+        <div id="promoApplied" style="display:none;" class="promo-applied">
+          <span>🎉 Промокод SALE10 применён: −10%</span>
+          <button onclick="removePromo()">✕</button>
+        </div>
+      </div>
+
+      <div class="section-title">Итого</div>
+      <div class="summary-row"><span>Товары (<span id="totalItems">3</span>)</span><span id="itemsTotal">10 190 ₽</span></div>
+      <div class="summary-row"><span>Доставка</span><span id="deliveryTotal">290 ₽</span></div>
+      <div class="summary-row" id="discountRow" style="display:none;color:#4CAF50;"><span>Скидка</span><span id="discountTotal">−1 019 ₽</span></div>
+      <div class="summary-row total"><span>К оплате</span><span id="finalTotal">10 480 ₽</span></div>
+    </div>
+
+    <div class="sticky-bar">
+      <div class="total-row">
+        <div>
+          <div class="total-label">Итого к оплате</div>
+          <div class="total-value" id="stickyTotal">10 480 ₽</div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:12px 24px;" onclick="showScreen(2)">Оформить →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: ДОСТАВКА -->
+  <div class="screen" id="screen2">
+    <div class="header">
+      <button class="back-btn" onclick="showScreen(1)">←</button>
+      <h2>Способ доставки</h2>
+      <span style="font-size:12px;color:#666;">Шаг 1 из 2</span>
+    </div>
+    <div class="content">
+      <div class="locked-badge"> Цена зафиксирована: <span id="fixedPrice">10 480 ₽</span> не изменится</div>
+
+      <div class="section-title">Выберите слот доставки</div>
+
+      <div class="slot-card selected" onclick="selectSlot(this, 290, 'Завтра, 20 июля · 14:00–18:00')">
+        <div class="slot-header">
+          <div class="slot-title">🚚 Курьер до двери</div>
+          <div class="slot-price">290 ₽</div>
+        </div>
+        <div class="slot-desc">Завтра, 20 июля · 14:00–18:00</div>
+      </div>
+
+      <div class="slot-card" onclick="selectSlot(this, 0, 'Послезавтра · ул. Тверская, 15')">
+        <div class="slot-header">
+          <div class="slot-title"> Пункт выдачи</div>
+          <div class="slot-price" style="color:#4CAF50;">Бесплатно</div>
+        </div>
+        <div class="slot-desc">Послезавтра · ул. Тверская, 15</div>
+      </div>
+
+      <div class="slot-card" onclick="selectSlot(this, 590, 'Сегодня до 16:00')">
+        <div class="slot-header">
+          <div class="slot-title">⚡ Экспресс (2 часа)</div>
+          <div class="slot-price">590 ₽</div>
+        </div>
+        <div class="slot-desc">Сегодня до 16:00</div>
+      </div>
+
+      <div class="section-title">Адрес доставки</div>
+
+      <div class="saved-address selected" onclick="selectAddress(this)">
+        <div class="saved-address-header">
+          <div class="saved-address-title">🏠 Дом</div>
+          <div class="check">✓</div>
+        </div>
+        <div class="saved-address-desc">ул. Тверская, д. 12, кв. 45 · Москва</div>
+      </div>
+
+      <div class="saved-address" onclick="selectAddress(this)">
+        <div class="saved-address-header">
+          <div class="saved-address-title">💼 Работа</div>
+        </div>
+        <div class="saved-address-desc">ул. Ленина, д. 5, офис 301 · Москва</div>
+      </div>
+
+      <button class="new-address-btn" onclick="showNewAddressForm()">+ Добавить новый адрес</button>
+
+      <div id="newAddressForm" class="address-form" style="display:none;">
+        <input type="text" placeholder="Город" value="Москва">
+        <input type="text" placeholder="Улица, дом, квартира">
+        <input type="text" placeholder="Подъезд, этаж, код домофона">
+        <button class="btn-primary" onclick="saveNewAddress()">Сохранить адрес</button>
+      </div>
+
+      <div class="error-msg" id="addressError">️ Выберите адрес доставки</div>
+    </div>
+
+    <div class="sticky-bar">
+      <div class="total-row">
+        <div>
+          <div class="total-label">Итого</div>
+          <div class="total-value" id="deliveryTotal2">10 480 ₽</div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:12px 24px;" onclick="validateAndGo(3)">Далее →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: ОПЛАТА -->
+  <div class="screen" id="screen3">
+    <div class="header">
+      <button class="back-btn" onclick="showScreen(2)">←</button>
+      <h2>Оплата</h2>
+      <span style="font-size:12px;color:#666;">Шаг 2 из 2</span>
+    </div>
+    <div class="content">
+      <div class="locked-badge">🔒 Цена зафиксирована: <span id="fixedPrice2">10 480 ₽</span> не изменится</div>
+
+      <div class="section-title">Способ оплаты</div>
+
+      <div class="payment-method selected" onclick="selectPayment(this, 'Банковская карта')">
+        <div class="payment-icon">💳</div>
+        <div class="payment-info">
+          <div class="payment-title">Банковская карта</div>
+          <div class="payment-desc">Visa •••• 4242</div>
+        </div>
+        <div class="check">✓</div>
+      </div>
+
+      <div class="payment-method" onclick="selectPayment(this, 'Apple Pay / Google Pay')">
+        <div class="payment-icon">📱</div>
+        <div class="payment-info">
+          <div class="payment-title">Apple Pay / Google Pay</div>
+          <div class="payment-desc">Быстрая оплата</div>
+        </div>
+      </div>
+
+      <div class="payment-method" onclick="selectPayment(this, 'При получении')">
+        <div class="payment-icon"></div>
+        <div class="payment-info">
+          <div class="payment-title">При получении</div>
+          <div class="payment-desc">Наличные или картой</div>
+        </div>
+      </div>
+
+      <div class="section-title">Ваш заказ</div>
+      <div class="summary-row"><span>Кроссовки Nike Air Max × <span id="qtySummary1">1</span></span><span id="priceSummary1">8 990 ₽</span></div>
+      <div class="summary-row"><span>Носки спортивные × <span id="qtySummary2">2</span></span><span id="priceSummary2">1 200 ₽</span></div>
+      <div class="summary-row"><span>Доставка (<span id="deliveryMethod">Курьер</span>)</span><span id="deliverySummary">290 ₽</span></div>
+      <div class="summary-row total"><span>Итого</span><span id="finalTotal2">10 480 ₽</span></div>
+
+      <div class="trust-badges">
+        <span>🔒 Безопасная оплата</span>
+        <span>↩️ Возврат 14 дней</span>
+        <span>✅ Гарантия подлинности</span>
+      </div>
+
+      <div class="error-msg" id="paymentError">⚠️ Выберите способ оплаты</div>
+    </div>
+
+    <div class="sticky-bar">
+      <div class="total-row">
+        <div>
+          <div class="total-label">К оплате</div>
+          <div class="total-value" id="stickyTotal3">10 480 ₽</div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:12px 24px;" onclick="validateAndPay()"> Оплатить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 4: УСПЕХ -->
+  <div class="screen" id="screen4">
+    <div class="content" style="padding-top:20px;">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Заказ оформлен!</div>
+      <div class="success-sub">Мы отправили подтверждение на почту</div>
+
+      <div class="order-info">
+        <div class="order-row">
+          <span class="label">Номер заказа</span>
+          <span class="value">№ 8492</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Сумма</span>
+          <span class="value" id="orderTotal">10 480 ₽</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Доставка</span>
+          <span class="value" id="orderDelivery">Завтра, 14:00–18:00</span>
+        </div>
+        <div class="order-row">
+          <span class="label">Оплата</span>
+          <span class="value" id="orderPayment">Банковская карта</span>
+        </div>
+      </div>
+
+      <div class="order-info" style="background:#e8f5e9;">
+        <div style="font-size:13px;color:#2e7d32;font-weight:600;margin-bottom:6px;">📦 Статус</div>
+        <div style="font-size:13px;color:#2e7d32;">Заказ собран и передан в доставку. Мы пришлём SMS, когда курьер выедет.</div>
+      </div>
+
+      <button class="track-btn">📦 Отследить заказ</button>
+      <button class="btn-primary" onclick="resetOrder()">На главную</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Состояние заказа
+let state = {
+  qty1: 1,
+  qty2: 2,
+  price1: 8990,
+  price2: 600,
+  delivery: 290,
+  deliveryMethod: 'Курьер до двери',
+  deliveryTime: 'Завтра, 20 июля · 14:00–18:00',
+  address: 'ул. Тверская, д. 12, кв. 45',
+  payment: 'Банковская карта',
+  promo: false,
+  discount: 0
+};
+
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen' + n).classList.add('active');
+  document.querySelectorAll('.nav button').forEach((b, i) => {
+    b.classList.toggle('active', i + 1 === n);
+  });
+  updateTotals();
+}
+
+function changeQty(product, delta) {
+  const key = 'qty' + product;
+  state[key] = Math.max(1, state[key] + delta);
+  document.getElementById(key).textContent = state[key];
+  updateTotals();
+  showNotification('Количество обновлено');
+}
+
+function calculateDelivery() {
+  const zip = document.getElementById('zipCode').value;
+  if (zip.length >= 4) {
+    document.getElementById('deliveryResult').innerHTML = '✅ Доставка до двери: <b>290 ₽</b> · Завтра, 14:00–18:00';
+    state.delivery = 290;
+    updateTotals();
+    showNotification('Доставка рассчитана');
+  } else {
+    document.getElementById('deliveryResult').innerHTML = '⚠️ Введите корректный индекс';
+  }
+}
+
+function applyPromo() {
+  const code = document.getElementById('promoCode').value.toUpperCase();
+  if (code === 'SALE10') {
+    state.promo = true;
+    state.discount = 0.1;
+    document.getElementById('promoApplied').style.display = 'flex';
+    document.getElementById('promoCode').value = '';
+    updateTotals();
+    showNotification(' Промокод применён!');
+  } else {
+    showNotification('️ Неверный промокод');
+  }
+}
+
+function removePromo() {
+  state.promo = false;
+  state.discount = 0;
+  document.getElementById('promoApplied').style.display = 'none';
+  updateTotals();
+  showNotification('Промокод удалён');
+}
+
+function selectSlot(element, price, time) {
+  document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
+  element.classList.add('selected');
+  state.delivery = price;
+  state.deliveryTime = time;
+  updateTotals();
+  showNotification('Слот доставки выбран');
+}
+
+function selectAddress(element) {
+  document.querySelectorAll('.saved-address').forEach(a => a.classList.remove('selected'));
+  element.classList.add('selected');
+  const desc = element.querySelector('.saved-address-desc').textContent;
+  state.address = desc;
+  document.getElementById('addressError').classList.remove('show');
+  showNotification('Адрес выбран');
+}
+
+function showNewAddressForm() {
+  const form = document.getElementById('newAddressForm');
+  form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+}
+
+function saveNewAddress() {
+  document.getElementById('newAddressForm').style.display = 'none';
+  showNotification('✅ Адрес сохранён');
+}
+
+function selectPayment(element, method) {
+  document.querySelectorAll('.payment-method').forEach(p => p.classList.remove('selected'));
+  element.classList.add('selected');
+  state.payment = method;
+  document.getElementById('paymentError').classList.remove('show');
+  showNotification('Способ оплаты выбран');
+}
+
+function updateTotals() {
+  const itemsTotal = state.qty1 * state.price1 + state.qty2 * state.price2;
+  const discount = state.promo ? itemsTotal * state.discount : 0;
+  const finalTotal = itemsTotal + state.delivery - discount;
+
+  document.getElementById('totalItems').textContent = state.qty1 + state.qty2;
+  document.getElementById('itemsTotal').textContent = formatPrice(itemsTotal);
+  document.getElementById('deliveryTotal').textContent = formatPrice(state.delivery);
+  document.getElementById('finalTotal').textContent = formatPrice(finalTotal);
+  document.getElementById('stickyTotal').textContent = formatPrice(finalTotal);
+  document.getElementById('fixedPrice').textContent = formatPrice(finalTotal);
+  document.getElementById('fixedPrice2').textContent = formatPrice(finalTotal);
+  document.getElementById('deliveryTotal2').textContent = formatPrice(finalTotal);
+  document.getElementById('finalTotal2').textContent = formatPrice(finalTotal);
+  document.getElementById('stickyTotal3').textContent = formatPrice(finalTotal);
+
+  if (state.promo) {
+    document.getElementById('discountRow').style.display = 'flex';
+    document.getElementById('discountTotal').textContent = '−' + formatPrice(discount);
+  } else {
+    document.getElementById('discountRow').style.display = 'none';
+  }
+
+  document.getElementById('price1').textContent = formatPrice(state.qty1 * state.price1);
+  document.getElementById('price2').textContent = formatPrice(state.qty2 * state.price2);
+  document.getElementById('qtySummary1').textContent = state.qty1;
+  document.getElementById('qtySummary2').textContent = state.qty2;
+  document.getElementById('priceSummary1').textContent = formatPrice(state.qty1 * state.price1);
+  document.getElementById('priceSummary2').textContent = formatPrice(state.qty2 * state.price2);
+  document.getElementById('deliverySummary').textContent = formatPrice(state.delivery);
+  document.getElementById('deliveryMethod').textContent = state.deliveryMethod;
+  document.getElementById('orderTotal').textContent = formatPrice(finalTotal);
+  document.getElementById('orderDelivery').textContent = state.deliveryTime;
+  document.getElementById('orderPayment').textContent = state.payment;
+}
+
+function formatPrice(price) {
+  return Math.round(price).toLocaleString('ru-RU') + ' ₽';
+}
+
+function validateAndGo(screen) {
+  const addressSelected = document.querySelector('.saved-address.selected');
+  if (!addressSelected) {
+    document.getElementById('addressError').classList.add('show');
+    showNotification('⚠️ Выберите адрес доставки');
+    return;
+  }
+  showScreen(screen);
+}
+
+function validateAndPay() {
+  const paymentSelected = document.querySelector('.payment-method.selected');
+  if (!paymentSelected) {
+    document.getElementById('paymentError').classList.add('show');
+    showNotification('⚠️ Выберите способ оплаты');
+    return;
+  }
+  showScreen(4);
+  showNotification('✅ Заказ оформлен!');
+}
+
+function resetOrder() {
+  state.qty1 = 1;
+  state.qty2 = 2;
+  state.promo = false;
+  state.discount = 0;
+  document.getElementById('qty1').textContent = '1';
+  document.getElementById('qty2').textContent = '2';
+  document.getElementById('promoApplied').style.display = 'none';
+  showScreen(1);
+  updateTotals();
+}
+
+function showNotification(message) {
+  const notif = document.getElementById('notification');
+  notif.textContent = message;
+  notif.classList.add('show');
+  setTimeout(() => notif.classList.remove('show'), 2000);
+}
+
+// Инициализация
+updateTotals();
+</script>
+
+</body>
+</html>
